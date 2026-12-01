@@ -78,26 +78,16 @@ export class Rendering
         const scenePass = pass(this.game.scene, this.game.view.camera)
         const scenePassColor = scenePass.getTextureNode('output')
 
-        this.bloomPass = bloom(scenePassColor)
-        this.bloomPass._nMips = this.game.quality.level === 0 ? 5 : 2
-        this.bloomPass.threshold.value = 1
-        this.bloomPass.strength.value = 0.25
-        this.bloomPass.smoothWidth.value = 1
+        // Performance mode: skip heavy DOF + bloom to reduce lag
+        this.bloomPass = null
+        this.cheapDOFPass = null
+        this.postProcessing.outputNode = scenePassColor
+        this.postProcessing.needsUpdate = true
 
-        this.cheapDOFPass = cheapDOF(renderOutput(scenePass))
-
-        // Quality
         const qualityChange = (level) =>
         {
-            if(level === 0)
-            {
-                this.postProcessing.outputNode = this.cheapDOFPass.add(this.bloomPass)
-            }
-            else if(level === 1)
-            {
-                this.postProcessing.outputNode = scenePassColor.add(this.bloomPass)
-            }
-
+            // no-op in performance mode
+            this.postProcessing.outputNode = scenePassColor
             this.postProcessing.needsUpdate = true
         }
         qualityChange(this.game.quality.level)
